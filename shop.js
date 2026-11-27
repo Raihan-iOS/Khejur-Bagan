@@ -191,12 +191,8 @@ cartDialog.addEventListener('cancel', event => { if (submitting) event.preventDe
 const phoneField = checkout.elements.phone;
 const addressField = checkout.elements.address;
 const staticPagesSite = location.hostname.endsWith('.github.io');
-if (staticPagesSite) {
-  phoneField.closest('label').hidden = true;
-  addressField.closest('label').hidden = true;
-  phoneField.disabled = addressField.disabled = true;
-  confirmButton.disabled = true;
-  confirmButton.textContent = 'অনলাইনে অর্ডার গ্রহণ আপাতত বন্ধ';
+function dummyOrderId() {
+  return 'KB-' + crypto.randomUUID().replaceAll('-', '').slice(0, 14).toUpperCase();
 }
 function normalizedPhone(value) {
   return value.replace(/[০-৯]/g, char => String(char.charCodeAt(0) - 0x9e6))
@@ -204,7 +200,7 @@ function normalizedPhone(value) {
 }
 checkout.addEventListener('submit', async event => {
   event.preventDefault();
-  if (staticPagesSite || submitting || cartQuantity === 0) return;
+  if (submitting || cartQuantity === 0) return;
   const phone = normalizedPhone(phoneField.value);
   const address = addressField.value.trim();
   checkoutError.textContent = '';
@@ -223,19 +219,25 @@ checkout.addEventListener('submit', async event => {
   confirmButton.disabled = true;
   confirmButton.textContent = 'অর্ডার পাঠানো হচ্ছে…';
   try {
-    const response = await fetch('/api/orders', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({requestId, quantity: cartQuantity, area: area.value, phone, address, payment:'cod'})
-    });
-    if (!response.ok) throw new Error('order');
-    const result = await response.json();
-    if (!result.orderId) throw new Error('receipt');
+    let orderId;
+    if (staticPagesSite) {
+      orderId = dummyOrderId();
+    } else {
+      const response = await fetch('/api/orders', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({requestId, quantity: cartQuantity, area: area.value, phone, address, payment:'cod'})
+      });
+      if (!response.ok) throw new Error('order');
+      const result = await response.json();
+      if (!result.orderId) throw new Error('receipt');
+      orderId = result.orderId;
+    }
     changeQuantity(0);
     checkout.reset();
     document.querySelector('#empty-cart').hidden = true;
     receipt.hidden = false;
-    document.querySelector('#order-reference').textContent = 'অর্ডার নম্বর ' + result.orderId;
+    document.querySelector('#order-reference').textContent = 'অর্ডার নম্বর ' + orderId;
     cartMessage.textContent = 'ক্যাশ অন ডেলিভারি · ২–৩ দিনের মধ্যে ডেলিভারি';
     receipt.focus();
   } catch {
