@@ -26,10 +26,8 @@ const carousel = document.querySelector('.carousel');
 const track = carousel.querySelector('.review-track');
 const slides = Array.from(track.children);
 const counter = carousel.querySelector('output');
-const rotation = carousel.querySelector('.rotation');
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 let currentReview = 0;
-let paused = motionPreference.matches;
 let onScreen = false;
 let timer;
 
@@ -43,8 +41,7 @@ function showReview(step) {
 
 function updateRotation() {
   clearInterval(timer);
-  rotation.textContent = paused ? 'চালু করুন' : 'থামান';
-  rotation.setAttribute('aria-label', paused ? 'রিভিউ স্বয়ংক্রিয়ভাবে চালু করুন' : 'রিভিউ স্বয়ংক্রিয়ভাবে বদলানো থামান');
+  const paused = motionPreference.matches || carousel.matches(':focus-within');
   counter.setAttribute('aria-live', paused ? 'polite' : 'off');
   if (onScreen && !paused && !document.hidden) {
     timer = setInterval(() => showReview(1), 5500);
@@ -52,18 +49,15 @@ function updateRotation() {
 }
 
 function manualStep(step) {
-  paused = true;
-  updateRotation();
   showReview(step);
+  updateRotation();
 }
 
 carousel.querySelectorAll('[data-step]').forEach(button => {
   button.addEventListener('click', () => manualStep(Number(button.dataset.step)));
 });
-rotation.addEventListener('click', () => {
-  paused = !paused;
-  updateRotation();
-});
+carousel.addEventListener('focusin', updateRotation);
+carousel.addEventListener('focusout', () => queueMicrotask(updateRotation));
 carousel.addEventListener('keydown', event => {
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
     event.preventDefault();
@@ -90,10 +84,7 @@ new IntersectionObserver(([entry]) => {
   onScreen = entry.isIntersecting;
   updateRotation();
 }).observe(carousel);
-motionPreference.addEventListener('change', () => {
-  paused = motionPreference.matches;
-  updateRotation();
-});
+motionPreference.addEventListener('change', updateRotation);
 document.addEventListener('visibilitychange', updateRotation);
 updateRotation();
 
