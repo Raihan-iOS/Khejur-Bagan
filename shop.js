@@ -190,13 +190,21 @@ for (const id of ['close-cart','choose-pack','finish']) {
 cartDialog.addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
 const phoneField = checkout.elements.phone;
 const addressField = checkout.elements.address;
+const staticPagesSite = location.hostname.endsWith('.github.io');
+if (staticPagesSite) {
+  phoneField.closest('label').hidden = true;
+  addressField.closest('label').hidden = true;
+  phoneField.disabled = addressField.disabled = true;
+  confirmButton.disabled = true;
+  confirmButton.textContent = 'অনলাইনে অর্ডার গ্রহণ আপাতত বন্ধ';
+}
 function normalizedPhone(value) {
   return value.replace(/[০-৯]/g, char => String(char.charCodeAt(0) - 0x9e6))
     .replace(/[\s()-]/g, '').replace(/^(?:\+88|88)(01)/, '$1');
 }
 checkout.addEventListener('submit', async event => {
   event.preventDefault();
-  if (submitting || cartQuantity === 0) return;
+  if (staticPagesSite || submitting || cartQuantity === 0) return;
   const phone = normalizedPhone(phoneField.value);
   const address = addressField.value.trim();
   checkoutError.textContent = '';

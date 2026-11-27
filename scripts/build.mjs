@@ -1,13 +1,16 @@
 import {readdir, readFile, writeFile, mkdir, copyFile} from 'node:fs/promises';
-import {extname, relative} from 'node:path';
+import {extname} from 'node:path';
 
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.ttf':'font/ttf','.svg':'image/svg+xml','.jpg':'image/jpeg','.txt':'text/plain; charset=utf-8'};
 const assets={};
-for (const file of await readdir('public',{recursive:true,withFileTypes:true})) {
-  if (!file.isFile()) continue;
-  const path=(file.parentPath + '/' + file.name).replaceAll('\\','/');
-  const key=relative('public',path).replaceAll('\\','/');
-  assets['/'+key]=[types[extname(file.name)],(await readFile(path)).toString('base64')];
+const assetFiles = await readdir('assets', {recursive:true, withFileTypes:true});
+const files = ['index.html', 'style.css', 'shop.js'];
+for (const file of assetFiles) {
+  if (file.isFile()) files.push(file.parentPath + '/' + file.name);
+}
+for (const file of files) {
+  const url = '/' + file.replaceAll('\\', '/');
+  assets[url] = [types[extname(file)], (await readFile(file)).toString('base64')];
 }
 const orders=await readFile('server/orders.mjs','utf8');
 const worker=orders+'\nconst siteAssets='+JSON.stringify(assets)+';\n'+`
