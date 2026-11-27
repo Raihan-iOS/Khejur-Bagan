@@ -133,17 +133,54 @@ function openCart() {
   renderCart();
   cartDialog.showModal();
 }
-document.querySelector('#add-cart').addEventListener('click', () => {
+const addCartButton = document.querySelector('#add-cart');
+const viewCartButton = document.querySelector('#view-cart');
+
+function animateCartAddition(quantity) {
+  if (motionPreference.matches || !addCartButton.animate) return;
+
+  const start = addCartButton.getBoundingClientRect();
+  const badge = viewCartButton.querySelector('.cart-count');
+  const end = badge.getBoundingClientRect();
+  const token = document.createElement('span');
+  token.className = 'cart-flight';
+  token.setAttribute('aria-hidden', 'true');
+  const bag = document.createElement('i');
+  bag.dataset.icon = 'shopping-bag';
+  token.append(bag, '+' + digits.format(quantity));
+  document.body.append(token);
+
+  const x = start.left + start.width / 2 - token.offsetWidth / 2;
+  const y = start.top - token.offsetHeight / 2;
+  const dx = end.left + end.width / 2 - token.offsetWidth / 2 - x;
+  const dy = end.top + end.height / 2 - token.offsetHeight / 2 - y;
+  token.style.left = x + 'px';
+  token.style.top = y + 'px';
+  const flight = token.animate([
+    {transform: 'translate(0, 0) scale(.8)', opacity: 0},
+    {transform: 'translate(' + dx * .3 + 'px, ' + (dy * .3 - 30) + 'px)', opacity: 1, offset: .34},
+    {transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(.35)', opacity: 0}
+  ], {duration: 530, easing: 'cubic-bezier(.25,.68,.45,1)'});
+  flight.onfinish = () => token.remove();
+  flight.oncancel = () => token.remove();
+
+  badge.animate([
+    {transform: 'scale(1)'}, {transform: 'scale(1.25)'}, {transform: 'scale(1)'}
+  ], {delay: 410, duration: 250});
+}
+
+addCartButton.addEventListener('click', () => {
   const quantity = Number(document.querySelector('input[name=count]:checked').value);
   if (cartQuantity + quantity > 99) {
     cartMessage.textContent = 'এক অর্ডারে সর্বোচ্চ ৯৯ প্যাক যোগ করা যায়।';
     return;
   }
   changeQuantity(cartQuantity + quantity);
+  animateCartAddition(quantity);
   cartMessage.textContent = digits.format(quantity) + ' প্যাক কার্টে যোগ হয়েছে।';
 });
 document.querySelector('#header-cart').addEventListener('click', openCart);
-document.querySelector('#view-cart').addEventListener('click', openCart);
+viewCartButton.addEventListener('click', openCart);
 document.querySelector('#less').addEventListener('click', () => changeQuantity(cartQuantity - 1));
 document.querySelector('#more').addEventListener('click', () => changeQuantity(cartQuantity + 1));
 area.addEventListener('change', renderCart);
